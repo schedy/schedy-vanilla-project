@@ -1,0 +1,256 @@
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/io-console-0.6.0/ext/io/console
+/usr/bin/ruby extconf.rb
+checking for termios.h... yes
+checking for cfmakeraw() in termios.h... yes
+checking for sys/ioctl.h... yes
+checking for HAVE_RUBY_FIBER_SCHEDULER_H... yes
+creating Makefile
+
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/io-console-0.6.0/ext/io/console
+make DESTDIR\= sitearchdir\=./.gem.20260303-1627921-babchd sitelibdir\=./.gem.20260303-1627921-babchd clean
+rm -f 
+rm -fr console.so false console.o *.bak mkmf.log .*.time
+
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/io-console-0.6.0/ext/io/console
+make DESTDIR\= sitearchdir\=./.gem.20260303-1627921-babchd sitelibdir\=./.gem.20260303-1627921-babchd
+gcc -I. -I/usr/include -I/usr/include/ruby/backward -I/usr/include -I. -DHAVE_TERMIOS_H -DHAVE_CFMAKERAW -DHAVE_SYS_IOCTL_H -DHAVE_RB_IO_WAIT=1 -DENABLE_IO_GETPASS=1    -fPIC -O2 -flto=auto -ffat-lto-objects -fexceptions -g -grecord-gcc-switches -pipe -Wall -Werror=format-security -Wp,-U_FORTIFY_SOURCE,-D_FORTIFY_SOURCE=3 -Wp,-D_GLIBCXX_ASSERTIONS -specs=/usr/lib/rpm/redhat/redhat-hardened-cc1 -fstack-protector-strong -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1 -march=x86-64 -mtune=generic -fasynchronous-unwind-tables -fstack-clash-protection -fcf-protection -mtls-dialect=gnu2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -fPIC -m64 -o console.o -c console.c
+console.c: In function ‘get_write_fd’:
+console.c:301:5: warning: ‘tied_io_for_writing’ is deprecated: rb_io_get_write_io [-Wdeprecated-declarations]
+  301 |     VALUE wio = fptr->tied_io_for_writing;
+      |     ^~~~~
+In file included from console.c:6:
+/usr/include/ruby/io.h:193:11: note: declared here
+  193 |     VALUE tied_io_for_writing;
+      |           ^~~~~~~~~~~~~~~~~~~
+console.c:303:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  303 |     if (!wio) return fptr->fd;
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:305:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  305 |     return ofptr->fd;
+      |     ^~~~~~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c: In function ‘ttymode’:
+console.c:322:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  322 |     fd[0] = GetReadFD(fptr);
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:346:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  346 |     if (fd[0] != -1 && fd[0] == GetReadFD(fptr)) {
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c: In function ‘console_set_raw’:
+console.c:443:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  443 |     fd = GetReadFD(fptr);
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:444:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  444 |     if (!getattr(fd, &t)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c:446:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  446 |     if (!setattr(fd, &t)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_set_cooked’:
+console.c:486:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  486 |     fd = GetReadFD(fptr);
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:487:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  487 |     if (!getattr(fd, &t)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c:489:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  489 |     if (!setattr(fd, &t)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_set_echo’:
+console.c:645:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  645 |     fd = GetReadFD(fptr);
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:646:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  646 |     if (!getattr(fd, &t)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c:651:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  651 |     if (!setattr(fd, &t)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_echo_p’:
+console.c:671:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  671 |     fd = GetReadFD(fptr);
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:672:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  672 |     if (!getattr(fd, &t)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_conmode_get’:
+console.c:755:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  755 |     fd = GetReadFD(fptr);
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:756:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  756 |     if (!getattr(fd, &t)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_conmode_set’:
+console.c:779:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  779 |     fd = GetReadFD(fptr);
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:780:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  780 |     if (!setattr(fd, &r)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_winsize’:
+console.c:822:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  822 |     if (!getwinsize(fd, &ws)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_set_winsize’:
+console.c:869:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  869 |     if (!setwinsize(fd, &ws)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_iflush’:
+console.c:942:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  942 |     fd = GetReadFD(fptr);
+      |     ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:944:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  944 |     if (tcflush(fd, TCIFLUSH)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_oflush’:
+console.c:967:5: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  967 |     if (tcflush(fd, TCOFLUSH)) sys_fail_fptr(fptr);
+      |     ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_ioflush’:
+console.c:991:5: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+  991 |     fd1 = GetReadFD(fptr);
+      |     ^~~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:994:9: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  994 |         if (tcflush(fd1, TCIFLUSH)) sys_fail_fptr(fptr);
+      |         ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c:995:9: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  995 |         if (tcflush(fd2, TCOFLUSH)) sys_fail_fptr(fptr);
+      |         ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c:998:9: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+  998 |         if (tcflush(fd1, TCIOFLUSH)) sys_fail_fptr(fptr);
+      |         ^~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘console_beep’:
+console.c:1017:9: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+ 1017 |         sys_fail_fptr(fptr);
+      |         ^~~~~~~~~~~~~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c: In function ‘direct_query’:
+console.c:1262:9: warning: ‘tied_io_for_writing’ is deprecated: rb_io_get_write_io [-Wdeprecated-declarations]
+ 1262 |         wio = fptr->tied_io_for_writing;
+      |         ^~~
+/usr/include/ruby/io.h:193:11: note: declared here
+  193 |     VALUE tied_io_for_writing;
+      |           ^~~~~~~~~~~~~~~~~~~
+console.c:1269:9: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+ 1269 |         if (write(fptr->fd, query->qstr, strlen(query->qstr)) != -1) {
+      |         ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c:1272:9: warning: ‘fd’ is deprecated: rb_io_descriptor [-Wdeprecated-declarations]
+ 1272 |         if (fptr->fd == 0 &&
+      |         ^~
+/usr/include/ruby/io.h:154:9: note: declared here
+  154 |     int fd;
+      |         ^~
+console.c: In function ‘console_dev’:
+console.c:1535:9: warning: ‘pathv’ is deprecated: rb_io_path [-Wdeprecated-declarations]
+ 1535 |         fptr->pathv = rb_obj_freeze(rb_str_new2(CONSOLE_DEVICE));
+      |         ^~~~
+/usr/include/ruby/io.h:170:11: note: declared here
+  170 |     VALUE pathv;
+      |           ^~~~~
+console.c:1542:9: warning: ‘mode’ is deprecated: rb_io_mode [-Wdeprecated-declarations]
+ 1542 |         fptr->mode |= FMODE_SYNC;
+      |         ^~~~
+/usr/include/ruby/io.h:158:9: note: declared here
+  158 |     int mode;
+      |         ^~~~
+rm -f console.so
+gcc -shared -o console.so console.o -L. -L/usr/lib64 -L. -Wl,-z,relro -Wl,--as-needed  -Wl,-z,pack-relative-relocs -Wl,-z,now -specs=/usr/lib/rpm/redhat/redhat-hardened-ld -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1  -Wl,--build-id=sha1 -fstack-protector-strong -rdynamic -Wl,-export-dynamic -Wl,--no-as-needed -Wl,-z,relro -Wl,--as-needed  -Wl,-z,pack-relative-relocs -Wl,-z,now -specs=/usr/lib/rpm/redhat/redhat-hardened-ld -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1  -Wl,--build-id=sha1    -m64  -lruby  -lm -lpthread  -lc
+
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/io-console-0.6.0/ext/io/console
+make DESTDIR\= sitearchdir\=./.gem.20260303-1627921-babchd sitelibdir\=./.gem.20260303-1627921-babchd install
+/usr/bin/mkdir -p . ./.gem.20260303-1627921-babchd/io
+exit > .sitearchdir.-.io.time
+/usr/bin/install -c -m 0755 console.so ./.gem.20260303-1627921-babchd/io
+
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/io-console-0.6.0/ext/io/console
+make DESTDIR\= sitearchdir\=./.gem.20260303-1627921-babchd sitelibdir\=./.gem.20260303-1627921-babchd clean
+rm -f 
+rm -fr console.so false console.o *.bak mkmf.log .*.time

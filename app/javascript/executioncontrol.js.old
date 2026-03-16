@@ -1,0 +1,819 @@
+/*
+ * decaffeinate suggestions:
+ * DS101: Remove unnecessary use of Array.from
+ * DS102: Remove unnecessary code created because of implicit returns
+ * Full docs: https://github.com/decaffeinate/decaffeinate/blob/main/docs/suggestions.md
+ */
+import m from 'mithril';
+import _ from 'underscore';
+import jsyaml from './js-yaml';
+
+const invalid_repos = [];
+let gerrit_repos = [];
+let manual_override = true;
+const debug=true;
+
+var eventTypeRadio = {
+        view: function(vnode) {
+                return m('div.radio.form-check',
+                                m('input.form-check-input', {onchange: function(){stateify(this.dataset.eventType,this.name);}, type: "radio", 'data-event-type': vnode.attrs.name ,name:"event_type"}),
+                                m('label.form-check-label.', vnode.attrs.name)
+                        )
+}
+}
+var formGroupInput = {
+        view: function(vnode) {
+                return m('.col-md-6.form-group',                                   
+                        m('label.',vnode.attrs.name+":"),
+                        m('input.form-control',
+                                {'id': vnode.attrs.name+"Fill",
+                                        oninput: function() {stateify(this.value,vnode.attrs.state_key);}})
+                        )
+        }
+}
+
+var execution = {
+        submit_in_progress: false,
+        save() {
+            execution.submit_in_progress = true;
+            return m.request({
+              serialize: jsyaml.dump,
+              useBody: true,
+              method: 'POST',
+              url: '/executions/create/podman-auto.rb',
+              body: execution.current}).then(function(result){
+                execution.submit_in_progress = false;
+                const response_modal = new bootstrap.Modal(document.getElementById('popup'));
+                document.getElementById("check_yaml").href = window.location + "?show=execution&execution_id=" + result.execution.id;
+                document.getElementById("check_yaml").textContent = "Go to Schedy Execution";
+                document.getElementById("modalbody").firstElementChild.nextSibling.textContent  = "✅ Execution " + result.execution.id + " is created successfully.\n";
+                document.getElementById("check_error").textContent = " ";
+                //document.getElementById("check_error").href = "/hook_runs/" + e.hook_run_id + "/artifacts/stderr/console/console.html"
+                //$('#popup').modal('show')
+                response_modal.toggle();
+                }).catch(function(e) {
+                        const response_modal = new bootstrap.Modal(document.getElementById('popup'));
+                        execution.submit_in_progress = false;
+                        document.getElementById("check_yaml").href = "/hook_runs/" + e.response.hook_run_id + "/artifacts/stdin/console/console.html";
+                        document.getElementById("check_yaml").textContent = "Check YAML";
+                        document.getElementById("check_error").href = "/hook_runs/" + e.response.hook_run_id + "/artifacts/stderr/console/console.html";
+                        document.getElementById("check_error").textContent = "Check error";
+                        document.getElementById("modalbody").firstElementChild.nextSibling.textContent  = "❌ Execution creation failing!\n";
+                        return response_modal.toggle();
+            });
+    },
+                        //$('#popup').modal('show')
+
+        response: '',
+
+        current: {
+                schedy_execution_tags: {
+                        author: '',
+                        project: 'ambu'
+                },
+                event_type: '',
+                triggering_package: '',
+                repositories: [],
+                run_tests_with_priority: 1,
+                extra_resources: "ts:TestStation:location=lab:satc=no"
+        }
+};
+
+
+const add_dropdown = function() {       //adds a row to dropdown mennu
+        const row = event.target.parentElement.parentElement.previousSibling;
+        const cloned_row = row.cloneNode(true);
+        cloned_row.classList.remove("visible-sm");
+        const parent = event.target.parentElement.parentElement.parentElement;
+        parent.insertBefore(cloned_row, row);
+        const cloned_dropdown = cloned_row.firstElementChild.firstElementChild.firstElementChild.firstElementChild;
+        cloned_dropdown.nextSibling.addEventListener('click', e => select_item());
+        const cloned_button = cloned_row.lastElementChild.firstElementChild;
+        cloned_button.addEventListener('click', e => cloned_row.remove());
+        return cloned_button.removeAttribute("disabled");
+};
+
+var select_item = function() { //selects an item from dropdown menu
+        const dropdown_button = event.target.parentElement.parentElement.previousSibling;
+        dropdown_button.textContent = event.target.textContent + "  ";
+        const span = document.createElement('span');
+        span.className = 'caret';
+        dropdown_button.appendChild(span);
+
+        const kw = event.target.textContent.toLowerCase().split(' ').join('_');
+        if (dropdown_button.id === 'et-btn') {
+                execution.current.event_type = kw;
+                return stateify(kw,'event_type');
+
+        } else {
+                event.target.parentElement.parentElement.parentElement.nextSibling.disabled = false;
+                return event.target.parentElement.parentElement.parentElement.nextSibling.value = "";
+        }
+};
+
+const update_kw_content = function() { //reads the input fields and applies the data to the right place
+        if (router.state.execution_current === undefined) {
+                router.state.execution_current = {};
+        }
+        const execution_basic_kws = ["schedy_execution_tags", "event_type", "triggering_package", "repositories", "run_tests_with_priority"];
+        Object.keys(execution.current).forEach(function(key) {
+                if ((execution_basic_kws.includes(key) === false) && (["repetitions", "extra_resources"].includes(key) === false)) {
+                        return delete execution.current[key];
+                }});
+        const input_fields = document.querySelectorAll('input[aria-label="text input"]');
+        input_fields.forEach(function(input_field) {
+                const input = input_field.value.split("|");
+                const kw = input_field.previousSibling.firstElementChild.textContent.toLowerCase().trimRight().split(" ").join("_");
+                const pick_configurations_kws = ["with_test_names", "with_tags", "with_all_tags", "without_tags", "without_all_tags", "where", "with_configuration_names", "without_configuration_names", "with_top_level_test_steps_matching"];
+                if (kw !== "select_a_keyword") {
+                        if (pick_configurations_kws.includes(kw) === true) {
+                                if ("pick_configurations" in execution.current === false) {
+                                        execution.current.pick_configurations = {};
+                                        router.state.execution_current.pick_configurations = {};
+                                }
+                                if (kw.toString() === "where") {
+                                        execution.current.pick_configurations[kw] = input.toString();
+                                        return stateify(input.toString(),"pick_configurations." + kw.toString());
+                                } else {
+                                        execution.current.pick_configurations[kw] = input;
+                                        return stateify(input,"pick_configurations." + kw.toString());
+                                }
+                        } else {
+                                if (kw === "creator_log_level") {
+                                        execution.current[kw] = input.toString();
+                                        return stateify(input.toString(),kw.toString());
+                                } else if (kw === "run_tests_with_priority") {
+                                        execution.current[kw] = parseInt(input,10);
+                                        return stateify(parseInt(input,10),kw.toString());
+                                } else if (kw === "override_file_in_creator_container") {
+                                        if ("override_file_in_creator_container" in execution.current === false) {
+                                                execution.current.override_file_in_creator_container = {};//testString = "/path/to/some/file/location/filename2,lots of content in here|/another/path/to/another/file/directory/filename2,"alot more content in here""
+                                        }
+                                        const paths = input.toString().split(',');
+                                        const tempAr = [];
+                                        let i = 0;
+                                        while (i < paths.length) {
+                                                tempAr.push(paths.slice(i, i + 2));
+                                                i += 2;
+                                        }
+                                        execution.current.override_file_in_creator_container = Object.fromEntries(tempAr);
+                                        return stateify(execution.current.override_file_in_creator_container,kw.toString());
+                                } else {
+                                        execution.current[kw] = input;
+                                        return stateify(input,kw.toString());
+                                }
+                        }
+                }});
+        const repo_field = document.getElementById("repos_txa");
+        if (typeof repo_field.value === "string") {
+                 return execution.current.repositories = repo_field.value.split("\n");
+        } else {
+                return execution.current.repositories = repo_field.value;
+        }
+};
+
+const prefill_repos = function() {
+
+        let sliced_project, x;
+        const master = document.getElementById("master");
+        const vnext = document.getElementById("vnext");
+        const vhub = document.getElementById("vhub");
+        const realhub = document.getElementById("realhub");
+        const tools = document.getElementById("tools");
+        const gerritcommit = document.getElementById("2");
+        const gerritfeat = document.getElementById("3");
+
+        //override = document.getElementById("override")
+
+        execution.current.repositories = [];
+        let new_repos = [];
+        gerrit_repos = [];
+
+        const default_master_repos = ['https://wm-build.health.ge.com/repos/ambu/vhub32/ambu.repo',
+        'https://wm-build.health.ge.com/repos/ambu/tools/ambu.repo',
+        'https://wm-build.health.ge.com/repos/ambu/imx7d/ambu.repo',
+        'https://wm-build.health.ge.com/repos/ambu/vhub64/ambu.repo',
+        'https://wm-build.health.ge.com/repos/ambu:/images/tools/ambu:images.repo',
+        'https://wm-build.health.ge.com/repos/ambu:/images/imx7d/ambu:images.repo',
+        'https://wm-build.health.ge.com/repos/ambu:/images/vhub64/ambu:images.repo',
+        'https://wm-build.health.ge.com/repos/ambu:/images/vhub32/ambu:images.repo',
+        'https://wm-build.health.ge.com/repos/dev-tools/EPEL_7/dev-tools.repo',
+        'https://wm-build.health.ge.com/repos/dev-tools/fedora_26/dev-tools.repo',
+        'https://wm-build.health.ge.com/repos/dev-tools/leap_15.2/dev-tools.repo',
+        'https://wm-build.health.ge.com/repos/dev-tools/SCLO7/dev-tools.repo',
+        'https://wm-build.health.ge.com/repos/ci-tools/SCLO7/ci-tools.repo',
+        'https://wm-build.health.ge.com/repos/ci-tools/fedora_26/ci-tools.repo',
+        'https://wm-build.health.ge.com/repos/ci-tools/leap_15.2/ci-tools.repo',];
+
+        //'https://wm-build.health.ge.com/repos/ambu:/feat-idtype/imx7d/ambu:feat-idtype.repo','https://wm-build.health.ge.com/repos/ambu:/feat-idtype/vhub32/ambu:feat-idtype.repo',
+
+        const default_vnext_repos = ['https://wm-build.health.ge.com/repos/ambu:/vnext/vhub64/ambu:vnext.repo',
+        'https://wm-build.health.ge.com/repos/ambu:/vnext/tools/ambu:vnext.repo',
+        'https://wm-build.health.ge.com/repos/ambu:/vnext/vhub32/ambu:vnext.repo',
+        'https://wm-build.health.ge.com/repos/ambu:/vnext/imx7d/ambu:vnext.repo',
+        'https://wm-build.health.ge.com/repos/dev-tools:/testing/EPEL_7/dev-tools:testing.repo',
+        'https://wm-build.health.ge.com/repos/dev-tools:/testing/fedora_26/dev-tools:testing.repo',
+        'https://wm-build.health.ge.com/repos/ci-tools:/testing/SCLO7/ci-tools:testing.repo',
+        'https://wm-build.health.ge.com/repos/ambu:/disposable/sensors/ambu:disposable.repo'];
+        //'https://wm-build.health.ge.com/repos/ambu:/vnext:/feat-sUDI/tools/ambu:vnext:feat-sUDI.repo','https://wm-build.health.ge.com/repos/ambu:/vnext:/feat-sUDI/imx7d/ambu:vnext:feat-sUDI.repo','https://wm-build.health.ge.com/repos/ambu:/vnext:/feat-sUDI/vhub32/ambu:vnext:feat-sUDI.repo','https://wm-build.health.ge.com/repos/ambu:/vnext:/feat-sUDI/vhub64/ambu:vnext:feat-sUDI.repo'
+
+        if (false) {//!override.checked
+                if (vhub.checked) {
+                        new_repos.push('http://mirror.wm-build.health.ge.com/repos/ambu:/vnext/vhub32/');
+                }
+                if (realhub.checked) {
+                        new_repos.push('http://mirror.wm-build.health.ge.com/repos/ambu:/vnext/imx7d/');
+                }
+                if (tools.checked) {
+                        new_repos.push('http://mirror.wm-build.health.ge.com/repos/ambu:/vnext/tools/');
+                }
+
+                sliced_project = router.state.execution_current.schedy_execution_tags.project.replace((":"),(":/")); //gerrit tags
+                for (var reps of Array.from(new_repos)) {
+                        if (gerritfeat.checked || gerritcommit.checked) {
+                                x = reps.replace('ambu:/vnext', sliced_project);
+
+                                if (master.checked) {
+                                        if (x.toString().includes("vnext")) {
+                                                new_repos.push(reps.toString().replace(":/vnext/","/"));
+                                        }
+                                }
+
+                                //console.log(x.toString)
+                                //validate_repos(x)
+
+                                new_repos.push(x);
+                                gerrit_repos.push(x);
+                        }
+                }
+
+
+                if (master.checked) { //remove all vnext repos if need
+                        new_repos = new_repos.filter(x => !x.toString().includes("vnext"));
+                }
+
+                if (gerritfeat.checked || gerritcommit.checked) {
+                        new_repos = _.difference(new_repos,gerrit_repos);//this is probably horribly ineffeicent but its easy af to get the gerrit repos to the top
+                        gerrit_repos.push(new_repos);
+
+                        if (master.checked) { //add the actual default repo lists
+                                gerrit_repos.push(default_master_repos);
+                        } else if (vnext.checked) {
+                                gerrit_repos.push(default_vnext_repos);
+                        }
+                        execution.current.repositories = gerrit_repos.flat();
+                } else {
+                        if (master.checked) {
+                                new_repos.push(default_master_repos);
+                        } else if (vnext.checked) {
+                                new_repos.push(default_vnext_repos);
+                        }
+                        execution.current.repositories = new_repos.flat();
+                }
+
+        } else { //if override == true
+
+                sliced_project = execution.current.schedy_execution_tags.project.split(":").join(":/"); //gerrit tags
+
+                const repo_estimate = ['http://mirror.wm-build.health.ge.com/repos/ambu:/vnext/vhub32/','http://mirror.wm-build.health.ge.com/repos/ambu:/vnext/imx7d/','http://mirror.wm-build.health.ge.com/repos/ambu:/vnext/tools/'];
+
+                for (var rpe of Array.from(repo_estimate)) {
+                        x = rpe.replace('ambu:/vnext', sliced_project);
+                        //console.log(x)
+                        //validate_repos(x)
+                        new_repos.push(x);
+                }
+
+                new_repos = _.difference(new_repos,invalid_repos);
+                new_repos.push(default_vnext_repos);
+
+                execution.current.repositories = new_repos.flat();
+        }
+
+
+        document.getElementById("repos_txa").value = execution.current.repositories.join("\n");
+        stateify(execution.current.repositories.join("\n"),'repositories');
+
+        new_repos = [];
+        return gerrit_repos = [];
+};
+
+const Modal = { //Modal window once submit is pressed
+        view(vnode){
+                return m('.modal.fade', {id: "popup", role: "dialog", style: {display: "none"}},
+                        m('.modal-dialog',
+                                m('.modal-content',
+                                        m('.modal-body', {id: "modalbody"},
+                                                m('button.btn.btn-outline-danger.btn-sm.close', {style:{"font-size":"xx-small","float":"right"}, type: "button", "data-bs-dismiss": "modal"},'❌'),
+                                                "Execution creation failed!",
+                                                m('br'),
+                                                m('a', {target: "_blank",id: "check_yaml"}, "See YAML"),
+                                                m('br'),
+                                                m('a', {target: "_blank", id: "check_error"}, "See error message"))
+                                )
+                        )
+                );
+        },
+        onbeforeupdate(vnode, old_vnode){
+                return false;
+        }
+};
+
+var stateify = function(inputvar,linking) {        //writing the states
+                router.state.execution_current = inputvar;
+                execution.current[linking]=inputvar;
+                const urlstr = linking + '='+inputvar;//adding too many strings doesnt want to work without stupid temp variable
+                const endpoint = '?execution_current.' + urlstr;
+                debug && console.log(inputvar,linking);
+                return router.navigate(endpoint, {defer: 500});
+};
+
+const fix_names = function(input_str) {  //reformates names pick configs and extra reosources to
+        const arr = input_str.split("_");
+        let i = 0;
+        while (i < arr.length) {
+                arr[i] = arr[i].charAt(0).toUpperCase() + arr[i].slice(1);
+                i++;
+        }
+        const output = arr.join(" ");
+        return output;
+};
+
+const highlight = function(text) {
+        const inputText = document.getElementById('execution-current-textarea');
+        let {
+                innerHTML
+        } = inputText;
+        const index = innerHTML.indexOf(text);
+        if (index >= 0) {
+                innerHTML = innerHTML.substring(0, index) + '<span class=\'highlight\'>' + innerHTML.substring(index, index + text.length) + '</span>' + innerHTML.substring(index + text.length);
+                inputText.innerHTML = innerHTML;
+        }
+};
+
+const validate_repos = function(repo_exists) {
+
+        debug && console.log(repo_exists);
+
+        if (repo_exists.includes("wm-build.health.ge")) {
+                repo_exists = repo_exists.replace("wm-build.health.ge", "10.42.66.1");
+                console.log(repo_exists);
+        }
+
+        //console.log(repo_exists)
+
+        return m.request({
+                method: "GET",
+                url: `http://localhost:8000/repoverify?x=${repo_exists}`,
+
+
+                //url: "http://schedy-staging.virt.wm-build.health.ge.com:8000/repoverify?x=#{repo_exists}"
+
+                //url: "http://localhost:8000/repoverify?x=http://10.42.66.1/repos/ambu:/vnext:/builder1:/80686:/"
+
+                extract(xhr) {
+                        return {
+                        status: xhr.status,
+                        body: xhr.responseText
+                        };
+                }
+                }).then(function(response) {
+                if (response.body === ("200")) {
+                        document.getElementById("repos_txa").style.border="1px solid #ced4da";
+                        return true;
+                } else {
+                        document.getElementById("repos_txa").style.border="2px solid #cc3333";
+                        invalid_repos.push(repo_exists);
+                        return false;
+                }
+        });
+};
+
+window.Executioncontrol = {
+
+        oncreate(vnode,old_vnode){ //parsing and loading the states
+
+                document.getElementById("vnext").checked = true;
+                document.getElementById("satc").checked = true;
+
+                if (router.state.execution_current === undefined) {//resource? and resource.initialized
+                        return;
+                } else {      //all the ifs look ugly, but checking that stuff isnt undefined is important
+                        let buttons, fields, i;
+                        if (router.state.execution_current.schedy_execution_tags) {
+                                if (router.state.execution_current.schedy_execution_tags.author) {
+                                        document.getElementById("authorFill").value = router.state.execution_current.schedy_execution_tags.author;
+                                }
+                                if (router.state.execution_current.schedy_execution_tags.project) {
+                                        if (router.state.execution_current.schedy_execution_tags.project === "ambu") {
+                                                document.getElementById("master").checked = true;
+                                        } else if (router.state.execution_current.schedy_execution_tags.project.includes("ambu:vnext")) {
+                                                document.getElementById("vnext").checked = true;
+                                        } else if (router.state.execution_current.schedy_execution_tags.project) {
+
+                                        } else {
+                                                router.state.execution_current.schedy_execution_tags.project = "ambu";
+                                                execution.current.schedy_execution_tags.project = "ambu";
+                                                document.getElementById("master").checked = true;
+                                        }
+                                }
+                                if (router.state.execution_current.schedy_execution_tags.gerrit) {
+                                        router.state.execution_current.schedy_execution_tags.gerrit = decodeURIComponent(router.state.execution_current.schedy_execution_tags.gerrit);
+                                        if (router.state.execution_current.schedy_execution_tags.gerrit === "") {
+                                                document.getElementById("6").checked =true;
+                                        } else if (router.state.execution_current.schedy_execution_tags.gerrit.includes("gerrit/#/c/")) {
+                                                document.getElementById("2").checked =true;
+                                                document.getElementById("ch-id").value = router.state.execution_current.schedy_execution_tags.gerrit.replace('http://builder1.em.health.ge.com/gerrit/#/c/','');
+                                                document.getElementById("ch-id").removeAttribute("disabled");
+
+                                        } else if (router.state.execution_current.schedy_execution_tags.gerrit.includes("topic")) {
+                                                document.getElementById("3").checked =true;
+                                                document.getElementById("feat").value = router.state.execution_current.schedy_execution_tags.gerrit.replace('http://builder1.em.health.ge.com/gerrit/#/q/topic:','');
+                                                document.getElementById("feat").removeAttribute("disabled");
+                                        }
+                                }
+                        } else {
+                                router.state.execution_current.schedy_execution_tags = {}; //create the empty fields so things dont crash and burn
+                                router.state.execution_current.schedy_execution_tags.project = "";
+                                router.state.execution_current.schedy_execution_tags.author = "";
+                        }
+
+                        if (router.state.execution_current.triggering_package) {
+                                document.getElementById("packages").value = router.state.execution_current.triggering_package;
+                        } else {
+                                router.state.execution_current.triggering_package = "";
+                        }
+
+                        if (router.state.execution_current.repositories) {
+                                document.getElementById("repos_txa").value = router.state.execution_current.repositories;
+                        } else {
+                                router.state.execution_current.repositories = [];
+                        }
+
+                        if (router.state.execution_current.extra_resources) {
+                                router.state.execution_current.extra_resources = decodeURIComponent(router.state.execution_current.extra_resources);
+                                if (router.state.execution_current.extra_resources.includes("ts:TestStation:location")) {
+                                        document.getElementById("satc").checked = true;
+                                        execution.current.extra_resources = router.state.execution_current.extra_resources;
+                                } else if (router.state.execution_current.extra_resources.includes("ts:TestStation:name")) {
+                                        document.getElementById("lab").checked = true;
+                                        document.getElementById("ts_name").removeAttribute("disabled");
+                                        document.getElementById("ts_name").value = "ts" + router.state.execution_current.extra_resources.match(/\d+/g).toString();
+                                        execution.current.extra_resources = router.state.execution_current.extra_resources;
+                                } else {
+                                        document.getElementById("default").checked = true;
+                                        execution.current.extra_resources = null;
+                                }
+                        } else {
+                                document.getElementById("default").checked = true;
+                                execution.current.extra_resources = null;
+                        }
+
+                        if (router.state.execution_current.repetitions) {
+                                document.getElementById("repetition").value = parseInt(router.state.execution_current.repetitions);
+                        }
+
+
+                        if (router.state.execution_current.hub_type) {
+                                if (router.state.execution_current.hub_type === "realhub") {
+                                        document.getElementById("realhub").checked = true;
+                                } else if (router.state.execution_current.hub_type === "vhub") {
+                                        document.getElementById("vhub").checked = true;
+                                } else if (router.state.execution_current.hub_type === "both") {
+                                        document.getElementById("tools").checked = true;
+                                } else if (router.state.execution_current.hub_type === "tools") {
+                                        document.getElementById("neither").checked = true;
+                                } else {
+                                        document.getElementById("neither").checked = true;
+                                }
+                        }
+
+                        if (router.state.execution_current.pick_configurations) {
+                                i = 0;
+                                const len = (Object.keys(router.state.execution_current.pick_configurations).length) - 1;
+                                while (i < len) {
+                                        i++;
+                                        document.getElementById("add_keyword").click();
+                                }
+
+                                fields =  document.querySelectorAll("[id='key_field']");
+                                buttons =  document.querySelectorAll("[id='DDM']");
+                                let j = 0;
+
+                                while (j <= len) {  //adding extra rows of pick configurations
+                                        fields[j].value = (Object.values(router.state.execution_current.pick_configurations)[j]).replaceAll(",","|"); //
+                                        fields[j].removeAttribute("disabled");
+                                        fields[j].addEventListener("change", update_kw_content());
+                                        buttons[j].innerHTML = fix_names(Object.keys(router.state.execution_current.pick_configurations)[j]);
+                                        j++;
+                                }
+                        }
+
+                        const x = ["override_file_in_creator_container","creator_log_level","on_execution_finished_run","on_execution_waiting_run","packages","run_tests_with_priority"];
+                        const extra_keywords = [];
+                        let count = 0;
+                        fields = document.querySelectorAll("[id='extra_keyword_field']");
+                        buttons = document.querySelectorAll("[id='DM-2']");
+                        Object.keys(router.state.execution_current).forEach(function(key) {          //loops
+                                if (x.includes(key)) {
+                                        extra_keywords.push(key);
+                                        if (extra_keywords.length === 1) {         //dont add a new row when only one extra key word exists
+                                                fields[count].value = router.state.execution_current[key.toString()].replaceAll(",","|");
+                                                fields[count].addEventListener("change", update_kw_content());
+                                                fields[count].removeAttribute("disabled");
+                                                buttons[count].innerHTML = fix_names(key.toString());
+                                                return count = count + 1;
+                                        } else {        //add the other extra rows
+                                                document.getElementById("add_extra_keyword").click();
+                                                fields = document.querySelectorAll("[id='extra_keyword_field']");
+                                                buttons = document.querySelectorAll("[id='DM-2']");
+                                                fields[count].value = router.state.execution_current[key.toString()].replaceAll(",","|");//correct formatting
+                                                fields[count].addEventListener("change", (e => update_kw_content()));//sometimes the cloned rows dont want to have the event listener?
+                                                fields[count].removeAttribute("disabled");
+                                                buttons[count].innerHTML = fix_names(key.toString());
+                                                return count = count + 1;
+                                        }
+                                }});
+
+                        execution.current = router.state.execution_current;  //this is where they all join
+
+                        if (execution.current.hub_type) {
+                                delete execution.current.hub_type; //so that hub_type doesnt end up in final yaml
+                        }
+                        if (router.state.execution_current.repetitions) {
+                                execution.current.repetitions = parseInt(router.state.execution_current.repetitions);  //repetitions need to be an int
+                        }
+
+                        if (execution.current.schedy_execution_tags.gerrit) {
+                                if (execution.current.schedy_execution_tags.gerrit.includes("gerrit/#/c/")) {
+
+                                        execution.current.schedy_execution_tags.gerrit.replace('http://builder1.em.health.ge.com/gerrit/#/c/','');
+
+                                        i = execution.current.schedy_execution_tags.gerrit.split(":")[0];
+                                        return execution.current.schedy_execution_tags["gerrit"] = 'http://builder1.em.health.ge.com/gerrit/#/c/' + i;
+
+                                } else {
+                                        return execution.current.schedy_execution_tags.gerrit = router.state.schedy_execution_tags.gerrit;
+                                }
+                        }
+                }
+        },
+
+
+        onupdate(vnode){
+                
+                router.state.execution_current = execution.current
+                //execution.current.repositories = _.uniq(execution.current.repositories,true);
+                if (!document.querySelector(".event-type-other-radio").checked) {document.getElementById("event-type-input").disabled=true;}
+                //document.getElementById("repos_txa").value = execution.current.repositories.join("\n");
+                debug && console.log(jsyaml.dump(execution.current));
+                document.getElementById("execution-current-textarea").innerHTML = (jsyaml.dump(router.state.execution_current));
+                // need to sort so gerrit links are first
+                return Array.from(invalid_repos).map((reps) =>
+                        highlight(reps.toString()));
+        },
+
+
+        view(vnode){
+            return m('.',
+                    m('form', {onsubmit(e) {
+                        e.preventDefault();
+                        update_kw_content();
+                        execution.response = execution.save();
+                        return execution.submit_in_progress = true;
+                }
+                        },
+                                m('.new-execution-form',
+                                        m('.row',
+                                                m('.col-7',
+                                                        m("h2",{style: { "padding": "6px" } },"Create New Execution"),                                        
+                                                        m('.row', {style: { margin: '10px' }},
+                                                                m('.col-md-6.form-group',
+                                                                        m('a', {href: "https://devcloud.swcoe.ge.com/devspace/display/LCSAXON/How+to+create+a+manual+execution+through+Shedy+UI"}, "Help Page 🛈"))
+                                                        ),
+                                                        m('.row', {style: { margin: '10px' }},
+                                                                m(formGroupInput,{name: 'author',state_key: 'schedy_execution_tags.author'})
+                                                        ),
+                                                        m('br'),                                                                        
+                                                        m('.row', {style: { margin: '10px' }},                                                
+                                                                m('.col-md-4.form-group',
+                                                                        m(eventTypeRadio,{name: 'manual'}),
+                                                                        m(eventTypeRadio,{name: 'satc'}),
+                                                                        m(eventTypeRadio,{name: 'alm'}),
+                                                                        m(eventTypeRadio,{name: 'vcscommit_review'}),
+                                                                        m(eventTypeRadio,{name: 'vcscommit_ref'}),
+                                                                        m(eventTypeRadio,{name: 'nightly'}),
+                                                                        m(eventTypeRadio,{name: 'endurance'}),                                                                
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input.event-type-other-radio', {onchange: function(){document.getElementById("event-type-input").disabled=!document.getElementById("event-type-input").disabled;},type: "radio", event_type: "other",name:"event_type"}),                                                                
+                                                                                m('label.form-check-label.', "Other"),
+                                                                                m('input.form-control',
+                                                                                {'id':"event-type-input",disabled: true, placeholder: "e.g. special-event",
+                                                                                oninput(e) {
+                                                                                        execution.current.event_type = e.target.value;
+                                                                                        return stateify(e.target.value,'event_type');
+                                                                                }})
+                                                                                ),                                                                        
+                                                                )                                                        
+                                                        ),
+                                                        m('br'),
+                                                        m('.row', {style: { margin: '10px' }},
+                                                                m('.col-md-6.form-group',
+                                                                        m('label.',"Triggering Package:"),
+                                                                        m('input.form-control',
+                                                                        {'id':'packages', placeholder: "e.g. wearable-hub-application", oninput(e) {
+                                                                                execution.current.triggering_package = e.target.value;
+                                                                                stateify(e.target.value,'triggering_package');
+                                                                                return prefill_repos();
+                                                                        }}))),
+                                                        m('br'),
+                                                        m('.row', {style: { margin: '10px' }},
+                                                                m('.col-md-1',
+                                                                        m('label..project', "Change:")),
+                                                                m('.col-md-4.form-group',
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "radio", id: "6", name: "change", onclick() {
+                                                                                        document.getElementById("ch-id").disabled = true;
+                                                                                        document.getElementById("ch-id").value = "";
+                                                                                        document.getElementById("feat").disabled = true;
+                                                                                        document.getElementById("feat").value = "";
+                                                                                        execution.current.schedy_execution_tags["gerrit"] = "";
+        /*                                                                                 if (document.getElementById("master").checked === true) {
+                                                                                                execution.current.schedy_execution_tags["project"] = "ambu";
+                                                                                        } else {
+                                                                                                execution.current.schedy_execution_tags["project"] = "ambu:vnext";
+                                                                                        } */
+                                                                                        //stateify(execution.current.schedy_execution_tags.project,'schedy_execution_tags.project');
+                                                                                        //prefill_repos();
+                                                                                        //return stateify(execution.current.schedy_execution_tags.gerrit,'schedy_execution_tags.gerrit');
+                                                                                }}),
+                                                                                m('label.form-check-label.', {for: "6"}, "None      ")),
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "radio", id: "2", name: "change", onclick() {
+                                                                                document.getElementById("ch-id").removeAttribute("disabled");
+                                                                                document.getElementById("feat").disabled = true;
+                                                                                return document.getElementById("feat").value = "";
+                                                                        }}),
+                                                                                m('label.form-check-label.', {for: "2"}, "Single Gerrit Change      ",
+                                                                                        m('input.form-control,input-sm', {type: "text", id: "ch-id", disabled: "true", placeholder: "e.g. 12345:1", oninput(e) {
+                                                                                                const i = e.target.value.split(":")[0];
+                                                                                                execution.current.schedy_execution_tags["gerrit"] = 'http://builder1.em.health.ge.com/gerrit/#/c/' + i;
+                                                                                                if (document.getElementById("master").checked === true) {
+                                                                                                        execution.current.schedy_execution_tags["project"] = "ambu";
+                                                                                                } else {
+                                                                                                        execution.current.schedy_execution_tags["project"] = "ambu:vnext";
+                                                                                                }
+                                                                                                execution.current.schedy_execution_tags["project"] += ":builder1:" + e.target.value;
+
+                                                                                                stateify(execution.current.schedy_execution_tags.project,'schedy_execution_tags.project');
+                                                                                                prefill_repos();
+                                                                                                return stateify(encodeURIComponent('http://builder1.em.health.ge.com/gerrit/#/c/' + e.target.value),'schedy_execution_tags.gerrit');
+                                                                                        }}))),
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "radio", id: "3", name: "change", onclick() {
+                                                                                document.getElementById("ch-id").disabled = true;
+                                                                                document.getElementById("ch-id").value = "";
+                                                                                return document.getElementById("feat").removeAttribute("disabled");
+                                                                        }}),
+                                                                                m('label.form-check-label.', {for: "3"}, "Feature Topic      ",
+                                                                                        m('input.form-control,input-sm', {type: "text", id: "feat", disabled: "true", placeholder: "e.g. feat-FeatureTopicName", oninput(e) {
+                                                                                                execution.current.schedy_execution_tags["gerrit"] = 'http://builder1.em.health.ge.com/gerrit/#/q/topic:' + e.target.value;
+                                                                                                if (document.getElementById("master").checked === true) {
+                                                                                                        execution.current.schedy_execution_tags["project"] = "ambu";
+                                                                                                } else {
+                                                                                                        execution.current.schedy_execution_tags["project"] = "ambu:vnext";
+                                                                                                }
+                                                                                                execution.current.schedy_execution_tags["project"] += ":" + e.target.value;
+                                                                                                stateify(execution.current.schedy_execution_tags.project,'schedy_execution_tags.project');
+                                                                                                prefill_repos();
+                                                                                                return stateify(encodeURIComponent(execution.current.schedy_execution_tags.gerrit),'schedy_execution_tags.gerrit');
+                                                                                        }}))))),
+                                                        m('.row', {style: { margin: '10px' }},
+                                                                m('.col-md-1',
+                                                                        m('label..project', "Repo Selection")),
+                                                                m('.col-md-4.form-group',
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "checkbox", id: "realhub", onclick(e) {
+                                                                                        stateify("realhub",'hub_type');
+                                                                                        return prefill_repos();
+                                                                                }}),
+                                                                                m('label.form-check-label.', {for: "realhub"}, "Real Device (imx7d)")),
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "checkbox", id: "vhub", onclick(e) {
+                                                                                        stateify("vhub",'hub_type');
+                                                                                        return prefill_repos();
+                                                                                }}),
+                                                                                m('label.form-check-label.', {for: "vhub"}, "Virtual Device (vhub32)")),
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "checkbox", id: "tools", onclick(e) {
+                                                                                        stateify("both",'hub_type');
+                                                                                        return prefill_repos();
+                                                                                }}),
+                                                                                m('label.form-check-label.', {for: "both"}, "Tools"))
+                                                                )
+                                                        ),
+
+                                                        m('.row', {style: { margin: '10px' }},
+                                                                m('.col-md-1',
+                                                                        m('label..project', "Branch:")),
+                                                                m('.col-md-4.form-group',
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "radio", id: "master", name: "b", onclick(e) {
+                                                                                        // if execution.current.schedy_execution_tags.project.substr(4, 6) == ":vnext"
+                                                                                        //         execution.current.schedy_execution_tags.project = execution.current.schedy_execution_tags.project.replace("ambu:vnext", "ambu")
+                                                                                        stateify("ambu",'schedy_execution_tags.project');
+                                                                                        return prefill_repos();
+                                                                                }}),
+                                                                                m('label.form-check-label.', {for: "1"}, "master (ambu)")),
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "radio", id: "vnext", name: "b", onclick(e) {
+                                                                                        // if execution.current.schedy_execution_tags.project.substr(4, 6) != ":vnext"
+                                                                                        //         execution.current.schedy_execution_tags.project = execution.current.schedy_execution_tags.project.replace("ambu","ambu:vnext")
+                                                                                        stateify("ambu:vnext",'schedy_execution_tags.project');
+                                                                                        return prefill_repos();
+                                                                                }}),
+                                                                                m('label.form-check-label.', {for: "5"}, "vnext (ambu:vnext)")),
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "radio", id: "cezanne", name: "b", onclick(e) { 
+                                                                                        // if execution.current.schedy_execution_tags.project.substr(4, 6) != ":vnext"
+                                                                                        //         execution.current.schedy_execution_tags.project = execution.current.schedy_execution_tags.project.replace("ambu","ambu:vnext")
+                                                                                        //stateify(execution.current.schedy_execution_tags.project,'schedy_execution_tags.project')
+                                                                                        //prefill_repos()}
+                                                                                        stateify("ambu:botticelli:release",'schedy_execution_tags.project');
+                                                                                        return prefill_repos();          
+                                                                                }}),                                                                      
+                                                                                m('label.form-check-label.', {for: "5"}, "botticelli (ambu:botticelli:release)"))
+                                                                )
+                                                        ),
+                                                        m('.row', {style: { margin: '10px' }},
+                                                                m('.col-md-9.form-group',
+                                                                        m('label.',"Repositories:"),
+                                                                        m('textarea.form-control', {id: "repos_txa", rows: 7, placeholder: "Repo_1\nRepo_2\nRepo_3\n...", disabled: "true"}))),
+                                                        m('.row', {style: { margin: '10px' }},
+                                                                m('.col-md-2.form-group',
+                                                                        m('label.',"Extra Resources:")),
+                                                                m('.col-md-6.form-group',
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "radio", id:"default", name: "m", onclick() {
+                                                                                        document.getElementById("ts_name").disabled = true;
+                                                                                        document.getElementById("ts_name").value = "";
+                                                                                        if (router.state.execution_current !== undefined) { //stateify function doesnt like null
+                                                                                                router.state.execution_current.extra_resources = null;
+                                                                                                execution.current.extra_resources = null;
+                                                                                                const endpoint = '?execution_current.extra_resources=null';
+                                                                                                return router.navigate(endpoint, {defer: 1000});
+                                                                                        }
+                                                                                }}),
+                                                                                m('label.form-check-label.', "Run in all test stations (Default)")),
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "radio", id:"satc", name: "m", onclick() {
+                                                                                        execution.current.extra_resources = "ts:TestStation:location=lab:satc=no";
+                                                                                        document.getElementById("ts_name").disabled = true;
+                                                                                        document.getElementById("ts_name").value = "";
+                                                                                        return stateify(encodeURIComponent(execution.current.extra_resources),'extra_resources');
+                                                                                }}),
+                                                                                m('label.form-check-label.', "Run in all test stations except SATC stations")),
+                                                                        m('div.radio.form-check',
+                                                                                m('input.form-check-input', {type: "radio", id:"lab",name: "m", onclick() {
+                                                                                        return document.getElementById("ts_name").removeAttribute("disabled");
+                                                                                } }),
+                                                                                m('label.form-check-label.', "Run in a specific test station  ",
+                                                                                m('input.form-control,input-sm',
+                                                                                        {style: { "width": "100px" }, type: "text", id:"ts_name", disabled: "true", placeholder: "e.g. ts001",
+                                                                                        oninput(e) {
+                                                                                                execution.current.extra_resources = "ts:TestStation:name=" + e.target.value;
+                                                                                                return stateify(encodeURIComponent(execution.current.extra_resources),'extra_resources');
+                                                                                        }}))))),
+                                                        m('.row', {style: { margin: '10px' }},
+                                                                m('.col-md-2.form-group',
+                                                                        m('label.',"Repetitions:"),
+                                                                        m('input.form-control',
+                                                                                {oninput(e) {
+                                                                                        execution.current.repetitions = parseInt(e.target.value);
+                                                                                        return stateify(parseInt(e.target.value),'repetitions');},
+                                                                                value: execution.current.repetitions,
+                                                                                id: 'repetition',
+                                                                                placeholder: "e.g. 123"}))),
+                                                        m(Modal)),
+                                                m('.col-5',
+                                                        m("h3",{style: { "padding": "6px" } },"Request Payload"),
+                                                        //m 'textarea.form-control',
+                                                        m('.FakeTextArea',
+                                                                {id: "execution-current-textarea", style:{'height': '80%'},disabled: 'true'})
+                                                )),
+                                        m('.row',
+                                                m('.col-md-12.form-group',{style: {"text-align": "right","padding-right":'3%',"margin-bottom":'3%'}},
+                                                        m('button.btn.btn-lg.btn-outline-primary.pull-right',{"type":"submit"},
+                                                                                                        !execution.submit_in_progress ?
+                                                                                                                "Submit"
+                                                                                                        :
+                                                                                                                m('span', "In Progress...",
+                                                                                                                        m('.spinner', "↺"))
+                                                        )
+                                                )
+                                        )
+                                )
+                    )
+            );
+    }
+};

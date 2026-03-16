@@ -1,0 +1,425 @@
+/* --------------------------
+   Existing styles (as-is)
+   -------------------------- */
+
+.bolder {
+  max-width: 100%;
+  margin-bottom: 5px;
+}
+
+.FakeTextArea {
+  width: 100%;
+  min-width: 120px;
+  min-height: 90px;
+  max-width: 100%;
+  padding: 0.375rem .75rem;
+  border: 1px solid #ced4da;
+  border-radius: .25rem;
+  overflow: hidden;
+  resize: both;
+  white-space: pre;
+  opacity: 1;
+}
+
+.highlight {
+  color: red;
+}
+
+.tag .execution-tag-value-RkFJTA,
+.tag .execution-tag-value-UEFTUw,
+.tag .execution-tag-value-dHJ1ZQ,
+.tag .execution-tag-value-ZmFsc2U,
+.tag .execution-tag-value-RkFJTA a,
+.tag .execution-tag-value-UEFTUw a,
+.tag .execution-tag-value-dHJ1ZQ a,
+.tag .execution-tag-value-ZmFsc2U a {
+  color: black;
+}
+
+.task-tag-value-dHJ1ZQ,
+.task-tag-value-UEFTUw,
+.task-tag-value-JTJCMQ,
+.tag-value-dHJ1ZQ,
+.tag-value-UEFTUw,
+.tag-value-JTJCMQ {
+  background-color: lightgreen !important;
+}
+
+.task-tag-value-ZmFsc2U,
+.task-tag-value-RkFJTA,
+.task-tag-value-LTE,
+.tag-value-ZmFsc2U,
+.tag-value-RkFJTA,
+.tag-value-LTE {
+  background-color: #f43636bf !important;
+}
+
+#toast {
+  visibility: hidden;
+  max-width: 50px;
+  height: 50px;
+  margin: auto;
+  color: #fff;
+  text-align: center;
+  border-radius: 2px;
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 30px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+#toast #toast-icon {
+  width: 50px;
+  height: 50px;
+  float: left;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  box-sizing: border-box;
+  color: #fff;
+}
+
+#toast #toast-desc {
+  color: #fff;
+  padding: 16px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+#toast.show {
+  visibility: visible;
+  -webkit-animation: fadein 0.5s, expand 0.5s 0.5s, stay 3s 1s, shrink 0.5s 2s, fadeout 0.5s 2.5s;
+  animation: fadein 0.5s, expand 0.5s 0.5s, stay 3s 1s, shrink 0.5s 4s, fadeout 0.5s 4.5s;
+}
+
+@-webkit-keyframes fadein {
+  from { bottom: 0; opacity: 0; }
+  to { bottom: 30px; opacity: 1; }
+}
+
+@keyframes fadein {
+  from { bottom: 0; opacity: 0; }
+  to { bottom: 30px; opacity: 1; }
+}
+
+@-webkit-keyframes expand {
+  from { min-width: 50px; }
+  to { min-width: 350px; }
+}
+
+@keyframes expand {
+  from { min-width: 50px; }
+  to { min-width: 350px; }
+}
+
+@-webkit-keyframes stay {
+  from { min-width: 350px; }
+  to { min-width: 350px; }
+}
+
+@keyframes stay {
+  from { min-width: 350px; }
+  to { min-width: 350px; }
+}
+
+@-webkit-keyframes shrink {
+  from { min-width: 350px; }
+  to { min-width: 50px; }
+}
+
+@keyframes shrink {
+  from { min-width: 350px; }
+  to { min-width: 50px; }
+}
+
+@-webkit-keyframes fadeout {
+  from { bottom: 30px; opacity: 1; }
+  to { bottom: 60px; opacity: 0; }
+}
+
+@keyframes fadeout {
+  from { bottom: 30px; opacity: 1; }
+  to { bottom: 60px; bottom-opacity: 0; }
+}
+
+.spinner {
+  animation-name: spin;
+  animation-duration: 4000ms;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+@keyframes spin {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+li:has(a[data-parent-tag="repo_state"]),
+li:has(a[data-parent-tag="test"]),
+li:has(a[data-parent-tag="repos_state"]),
+li:has(a[data-parent-tag="GITLAB"]),
+li:has(a[data-parent-tag="vcstool"]),
+li:has(a[data-parent-tag="gitlab"]) {
+  display: none;
+}
+
+/* --------------------------
+   Execution Control layout
+   -------------------------- */
+
+html, body {
+  height: 100%;
+}
+
+.container-area {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.header-area {
+  flex: 0 0 auto;
+  padding: 10px;
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #ddd;
+}
+
+.header-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.wiki-button {
+  align-self: start;
+  margin-left: auto;
+}
+
+.main-content {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.column-left,
+.column-right {
+  flex: 1 1 0;
+  padding: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: auto;
+  overflow: visible;
+}
+
+.key-value-area {
+  flex: 0 0 auto;
+}
+
+.display-area {
+  flex: 1 1 auto;
+  min-height: 200px;
+  overflow: auto;
+}
+
+.edit-area {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: auto;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+/* Button row */
+.edit-area .button-group {
+  display: flex;
+  gap: 10px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+/* ✅ status row under buttons */
+.status-row {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: auto;
+  max-height: 50vh;
+  overflow: auto;
+  margin-bottom: 10px;
+}
+
+/* ✅ ensure alert actually paints and wraps */
+.status-row .alert-box {
+  width: 100%;
+  margin: 0;
+  display: block;         /* override bootstrap flex assumptions */
+  overflow: visible;
+  transition: opacity 0.3s ease;
+}
+
+/* textarea */
+.edit-area textarea {
+  flex: 1 1 auto;
+  min-height: 200px;
+  resize: vertical;
+  width: 100%;
+  border: 1px solid #ced4da;
+  border-radius: 0.25rem;
+  padding: 0.375rem 0.75rem;
+}
+
+/* Preview */
+.yaml-display {
+  font-family: monospace;
+  background-color: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 10px;
+  white-space: pre-wrap;
+  overflow: auto;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  box-sizing: border-box;
+  display: block;
+  color: #6c757d;
+}
+
+.empty-yaml {
+  font-style: italic;
+  color: #6c757d;
+}
+
+.space, .tab {
+  color: red;
+  font-size: 1em;
+}
+
+.form-group label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bi-info-circle {
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.bi-info-circle:hover::after {
+  content: attr(title);
+  position: absolute;
+  background-color: #f8f9fa;
+  color: #333;
+  padding: 5px 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  white-space: nowrap;
+  font-size: 0.85em;
+  z-index: 1000;
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+  margin-top: 4px;
+}
+
+.control-buttons {
+  align-items: center;
+}
+
+.alert-box {
+  margin-bottom: 0px;
+}
+
+/* ✅ YAML error blocks */
+.alert-box pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+/* Optional: disabled upload button */
+.upload-button.disabled,
+.upload-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+/* Modal */
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1050;
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+  display: block;
+  visibility: visible;
+  opacity: 1;
+}
+
+.modal.hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.modal-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* form {
+  margin: auto;
+  padding: 20px;
+  background-color: #f9f9f9;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+} */
+/* Make expanded hook error log scrollable instead of growing the page */
+.status-details {
+  margin-top: 8px;
+}
+
+.status-details[open] {
+  /* keep it from exploding layout */
+  width: 100%;
+}
+
+/* The <pre> inside details should scroll */
+.status-details .status-pre {
+  max-height: 45vh;     /* adjust: 30-60vh depending on preference */
+  overflow: auto;       /* enables scrolling */
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 10px;
+  background: rgba(0,0,0,0.02);
+}
+.status-summary {
+  cursor: pointer;
+  font-weight: 600;
+  user-select: none;
+}
+
+.status-summary::marker {
+  font-size: 1.1em;
+}
+
+.filters-grid .tag {
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

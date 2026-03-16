@@ -1,0 +1,21 @@
+
+import SchedyEngine from 'schedy'
+import SchedyConfig from 'config'
+import $ from 'jquery'
+import m from 'mithril'
+import _ from 'underscore'
+
+$(document).ready ()->
+	let config = SchedyConfig.default()
+	config.add_menu_item(
+        "executioncontrol",
+        () => m('a.nav-link.executioncontrol-link[href="?show=executioncontrol"]', {style: { "padding-right":"10px" }}, 'Execution Control'),
+        () => m(Executioncontrol))
+	config.add_menu_item(
+        "taskcontrol",
+        () => m('a.nav-link.taskcontrol-link[href="?show=taskcontrol"]', {style: { "padding-right":"10px" }}, 'Task Control'),
+        () => m(Taskcontrol))		
+	config.set_default_task_list_filter_out_tags({ result: { PASS: 't', '-': 't', } })
+	config.set_timeline_color_schemes({"result" : {"PASS":"green","FAIL":"red","-":"blue"}})
+	config.redraw_on_change_of_state_property('execution_current')
+	new SchedyEngine(config).run()

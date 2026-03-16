@@ -1,0 +1,26 @@
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/stringio-3.2.0/ext/stringio
+/usr/bin/ruby extconf.rb
+checking for rb_io_mode_t in ruby/io.h... no
+creating Makefile
+
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/stringio-3.2.0/ext/stringio
+make DESTDIR\= sitearchdir\=./.gem.20260303-1629032-4k3y96 sitelibdir\=./.gem.20260303-1629032-4k3y96 clean
+rm -f 
+rm -fr stringio.so false stringio.o *.bak mkmf.log .*.time
+
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/stringio-3.2.0/ext/stringio
+make DESTDIR\= sitearchdir\=./.gem.20260303-1629032-4k3y96 sitelibdir\=./.gem.20260303-1629032-4k3y96
+gcc -I. -I/usr/include -I/usr/include/ruby/backward -I/usr/include -I.   -fPIC -O2 -flto=auto -ffat-lto-objects -fexceptions -g -grecord-gcc-switches -pipe -Wall -Werror=format-security -Wp,-U_FORTIFY_SOURCE,-D_FORTIFY_SOURCE=3 -Wp,-D_GLIBCXX_ASSERTIONS -specs=/usr/lib/rpm/redhat/redhat-hardened-cc1 -fstack-protector-strong -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1 -march=x86-64 -mtune=generic -fasynchronous-unwind-tables -fstack-clash-protection -fcf-protection -mtls-dialect=gnu2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -fPIC -m64 -o stringio.o -c stringio.c
+rm -f stringio.so
+gcc -shared -o stringio.so stringio.o -L. -L/usr/lib64 -L. -Wl,-z,relro -Wl,--as-needed  -Wl,-z,pack-relative-relocs -Wl,-z,now -specs=/usr/lib/rpm/redhat/redhat-hardened-ld -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1  -Wl,--build-id=sha1 -fstack-protector-strong -rdynamic -Wl,-export-dynamic -Wl,--no-as-needed -Wl,-z,relro -Wl,--as-needed  -Wl,-z,pack-relative-relocs -Wl,-z,now -specs=/usr/lib/rpm/redhat/redhat-hardened-ld -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1  -Wl,--build-id=sha1    -m64  -lruby  -lm -lpthread  -lc
+
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/stringio-3.2.0/ext/stringio
+make DESTDIR\= sitearchdir\=./.gem.20260303-1629032-4k3y96 sitelibdir\=./.gem.20260303-1629032-4k3y96 install
+/usr/bin/mkdir -p . ./.gem.20260303-1629032-4k3y96
+exit > .sitearchdir.time
+/usr/bin/install -c -m 0755 stringio.so ./.gem.20260303-1629032-4k3y96
+
+current directory: /home/forvelin/backstop/stage/wearable-ci-scheduler-ge/ruby/3.3.0/gems/stringio-3.2.0/ext/stringio
+make DESTDIR\= sitearchdir\=./.gem.20260303-1629032-4k3y96 sitelibdir\=./.gem.20260303-1629032-4k3y96 clean
+rm -f 
+rm -fr stringio.so false stringio.o *.bak mkmf.log .*.time

@@ -1,0 +1,12 @@
+{
+  "name": "app",
+  "private": "true",
+  "dependencies": {
+    "@danielx/civet": "^0.5.86",
+    "esbuild": "^0.17.11",
+    "typescript": "^4.9.5"
+  },
+  "scripts": {
+    "build": "node esbuild.config.js"
+  }
+}
